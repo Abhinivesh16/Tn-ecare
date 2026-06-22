@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TN-eCare: Fingerprint-Based Offline Digital Health Record System</title>
+  <meta name="description" content="Offline-first digital medical health record ecosystem for Tamil Nadu Government Hospitals utilizing secure fingerprint biometric authentication.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div id="app-container">
+    
+    <!-- Top Branding Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-logo">TN</div>
+        <div class="brand-text">
+          <h1 id="header-title">TN-eCare <span class="badge-tag">Offline-First</span></h1>
+          <span data-translate="dept_tag">Government of Tamil Nadu</span>
+        </div>
+      </div>
+      
+      <div class="sys-controls">
+        <!-- Online/Offline Simulator -->
+        <div id="online-toggle" class="status-pill online">
+          <div class="status-dot"></div>
+          <span class="status-text" data-translate="status_online">Online</span>
+        </div>
+        
+        <!-- Language Switcher -->
+        <button id="lang-btn" class="lang-toggle">தமிழ்</button>
+      </div>
+    </header>
+
+    <!-- Role Selection Tabs -->
+    <nav class="nav-tabs">
+      <div class="nav-tab active" data-role="op-receiver" data-translate="role_op" id="nav-op">OP Registration</div>
+      <div class="nav-tab" data-role="nurse" data-translate="role_nurse" id="nav-nurse">Fingerprint Enroll</div>
+      <div class="nav-tab" data-role="doctor" data-translate="role_doctor" id="nav-doctor">Doctor Portal</div>
+      <div class="nav-tab" data-role="emergency" data-translate="role_emergency" id="nav-emergency">Emergency Lookup</div>
+      <div class="nav-tab" data-role="admin" data-translate="role_admin" id="nav-admin">Analytics Dashboard</div>
+      <div class="nav-tab" data-role="patient-app" data-translate="role_patient" id="nav-patient">Patient Summary</div>
+    </nav>
+
+    <!-- Main Views Container -->
+    <main>
+
+      <!-- VIEW 1: OP RECEIVER (DEMOGRAPHICS & TOKEN QUEUE) -->
+      <section id="op-receiver-section" class="view-section active">
+        <div class="grid-2">
+          
+          <!-- Registration Card -->
+          <div class="glass-card">
+            <h2 style="margin-bottom:1rem">New OP Demographic Registration</h2>
+            <form id="op-register-form">
+              
+              <div class="grid-2">
+                <div class="form-group">
+                  <label for="op-name">Full Name</label>
+                  <input type="text" id="op-name" class="form-control" placeholder="e.g. Anbarasan Muthu" required>
+                </div>
+                <div class="form-group">
+                  <label for="op-phone">Phone Number</label>
+                  <input type="tel" id="op-phone" class="form-control" placeholder="10-digit number" required>
+                </div>
+              </div>
+
+              <div class="grid-3">
+                <div class="form-group">
+                  <label for="op-age">Age</label>
+                  <input type="number" id="op-age" class="form-control" placeholder="Years" required min="0" max="120">
+                </div>
+                <div class="form-group">
+                  <label for="op-gender">Gender</label>
+                  <select id="op-gender" class="form-control" required>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="op-blood">Blood Group</label>
+                  <select id="op-blood" class="form-control" required>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label for="op-household-id">Household ID (Family Link)</label>
+                  <input type="text" id="op-household-id" class="form-control" placeholder="HH-XXXX-XX (Optional)">
+                </div>
+                <div class="form-group">
+                  <label for="op-priority">Queue Priority</label>
+                  <select id="op-priority" class="form-control" required>
+                    <option value="Normal">Normal</option>
+                    <option value="Elderly">Elderly (Senior Citizen)</option>
+                    <option value="Pregnant">Pregnant Woman</option>
+                    <option value="Emergency">Pediatric/Critical</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="op-allergies">Known Drug Allergies</label>
+                <input type="text" id="op-allergies" class="form-control" placeholder="Penicillin, Sulfa, etc. (Leave blank if none)">
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label for="op-chronic">Chronic Medical History</label>
+                  <input type="text" id="op-chronic" class="form-control" placeholder="Asthma, Diabetes, BP (Leave blank if none)">
+                </div>
+                <div class="form-group">
+                  <label for="op-emergency-contact">Emergency Contact Info</label>
+                  <input type="text" id="op-emergency-contact" class="form-control" placeholder="Name & Phone Number" required>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%; margin-top:1rem">Print & Issue OP token</button>
+            </form>
+          </div>
+
+          <!-- Queue Board & Live Ticket -->
+          <div>
+            <div class="glass-card" style="margin-bottom:1.5rem">
+              <h2>OP Print Receipt Preview</h2>
+              <div id="op-print-receipt" style="margin-top:1rem; display:none">
+                <!-- Dynamically populated receipt -->
+              </div>
+              <div id="op-print-placeholder" style="border:1px dashed var(--border-color); padding:2rem; text-align:center; color:var(--text-secondary); border-radius:var(--radius-sm); margin-top:1rem">
+                Receipt prints automatically upon registration.
+              </div>
+            </div>
+
+            <div class="glass-card">
+              <h2>Active OP Queue Board</h2>
+              <div style="margin-top:1rem" class="queue-board" id="op-queue-list">
+                <!-- Dynamically loaded queue list -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- VIEW 2: NURSE ENROLLMENT (BIOMETRIC REGISTRATION) -->
+      <section id="nurse-section" class="view-section">
+        <div class="grid-2">
+          
+          <div class="glass-card">
+            <h2>Select Patient to Link Fingerprint</h2>
+            <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1.25rem">Enter Patient ID or Name to link biometric data.</p>
+            
+            <div class="form-group" style="display:flex; gap:0.5rem">
+              <input type="text" id="enroll-search-input" class="form-control" placeholder="Search by PT-XXXX-XXXX or Name...">
+              <button id="enroll-reg-search" class="btn btn-primary">Find</button>
+            </div>
+            <div id="enroll-search-status" style="font-size:0.85rem; margin-top:-0.5rem; margin-bottom:1rem"></div>
+
+            <h3 style="margin-bottom:0.5rem">Fingerprint Biometric Simulator</h3>
+            <p style="color:var(--text-muted);font-size:0.75rem;margin-bottom:1rem">Choose a mock biometric profile to link to the patient record:</p>
+            
+            <div class="demo-user-selector" id="nurse-demo-users">
+              <!-- Preset users list -->
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <h2 data-translate="enroll_finger">Enroll Patient Biometric Token</h2>
+            
+            <div style="margin:2rem 0">
+              <div class="fingerprint-scanner-box" id="nurse-scanner-box">
+                <div class="scan-bar"></div>
+                <div class="fingerprint-icon-container">
+                  <svg class="fingerprint-svg" viewBox="0 0 24 24">
+                    <path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12C20,13.62 19.5,15.14 18.68,16.4C18.43,15.86 18.06,15.38 17.57,15C16.63,14.28 15.38,14 14,14C12.62,14 11.37,14.28 10.43,15C9.94,15.38 9.57,15.86 9.32,16.4C8.5,15.14 8,13.62 8,12A4,4 0 0,1 12,8A4,4 0 0,1 16,12H18A6,6 0 0,0 12,6A6,6 0 0,0 6,12C6,14.65 7.72,16.9 10.12,17.65C10.04,17.44 10,17.22 10,17C10,16.42 10.28,15.9 10.74,15.54C11.53,14.93 12.72,14.68 14,14.68C15.28,14.68 16.47,14.93 17.26,15.54C17.72,15.9 18,16.42 18,17C18,17.22 17.96,17.44 17.88,17.65C16.46,19.12 14.5,20 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4Z" />
+                  </svg>
+                </div>
+                <div class="scan-status-text" style="font-weight:600;font-size:0.9rem">Ready for finger scan...</div>
+              </div>
+            </div>
+
+            <button id="btn-enroll-fingerprint" class="btn btn-secondary" style="width:100%" disabled>Link Biometric Identity</button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- VIEW 3: DOCTOR CONSULTATION CABIN -->
+      <section id="doctor-section" class="view-section">
+        <div class="grid-3-1">
+          
+          <!-- Middle Panel: Medical History, Vitals, Prescribe -->
+          <div>
+            
+            <!-- Quick Scan Authenticator -->
+            <div class="glass-card" style="padding:1rem">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem">
+                <div>
+                  <h3 data-translate="scan_finger">Scan Fingerprint to Access Record</h3>
+                  <p style="color:var(--text-secondary);font-size:0.75rem" data-translate="scan_desc">Place the patient's thumb on the biometric reader.</p>
+                </div>
+                
+                <div style="display:flex; gap:0.5rem; align-items:center">
+                  <div class="fingerprint-scanner-box" id="doctor-scanner-box" style="padding: 0.5rem 1rem; flex-direction:row; gap:1rem">
+                    <div class="scan-bar"></div>
+                    <div class="fingerprint-icon-container" style="width:40px; height:40px; margin-bottom:0">
+                      <svg class="fingerprint-svg" viewBox="0 0 24 24" style="width:28px; height:28px">
+                        <path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12C20,13.62 19.5,15.14 18.68,16.4C18.43,15.86 18.06,15.38 17.57,15C16.63,14.28 15.38,14 14,14C12.62,14 11.37,14.28 10.43,15C9.94,15.38 9.57,15.86 9.32,16.4C8.5,15.14 8,13.62 8,12A4,4 0 0,1 12,8A4,4 0 0,1 16,12H18A6,6 0 0,0 12,6A6,6 0 0,0 6,12C6,14.65 7.72,16.9 10.12,17.65C10.04,17.44 10,17.22 10,17C10,16.42 10.28,15.9 10.74,15.54C11.53,14.93 12.72,14.68 14,14.68C15.28,14.68 16.47,14.93 17.26,15.54C17.72,15.9 18,16.42 18,17C18,17.22 17.96,17.44 17.88,17.65C16.46,19.12 14.5,20 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4Z" />
+                      </svg>
+                    </div>
+                    <span class="scan-status-text" style="font-size:0.75rem">Press icon to simulate scan</span>
+                  </div>
+                  
+                  <!-- Select demo fingerprint key -->
+                  <div class="demo-user-selector" id="doctor-demo-users" style="margin-top:0; display:flex; flex-wrap:wrap">
+                    <!-- Loaded dynamically -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Doctor Consultation Dashboard Content -->
+            <div id="doctor-patient-message" style="border:1px dashed var(--border-color); padding:4rem; text-align:center; color:var(--text-secondary); border-radius:var(--radius-sm); margin-top:1.5rem">
+              No patient record loaded. Please scan a fingerprint or click a queue token.
+            </div>
+
+            <div id="doctor-patient-data" style="display:none; margin-top:1.5rem">
+              
+              <!-- Demographics Summary -->
+              <div class="glass-card" style="padding:1rem; border-left:4px solid var(--primary)">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap">
+                  <div>
+                    <h2 id="doc-p-name">Muthuvel Karunanidhi</h2>
+                    <span style="color:var(--text-secondary); font-size:0.8rem">Patient ID: <strong id="doc-p-id">PT-2026-0001</strong></span>
+                  </div>
+                  <div style="display:flex; gap:1.5rem; text-align:right">
+                    <div>
+                      <span style="font-size:0.75rem; color:var(--text-muted); display:block">AGE/GENDER</span>
+                      <span id="doc-p-gender">Male</span>, <span id="doc-p-age">68</span> yrs
+                    </div>
+                    <div>
+                      <span style="font-size:0.75rem; color:var(--text-muted); display:block">CONTACT</span>
+                      <span id="doc-p-phone">9840123456</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div style="margin-top:0.75rem; border-top:1px solid var(--border-color); padding-top:0.5rem" class="grid-2">
+                  <div style="font-size:0.8rem">
+                    <span style="color:var(--danger);font-weight:700">Allergies:</span> <span id="doc-p-allergies">Penicillin, Sulfa drugs</span>
+                  </div>
+                  <div style="font-size:0.8rem">
+                    <span style="color:var(--accent-gold);font-weight:700">Chronic Illnesses:</span> <span id="doc-p-chronic">Hypertension, Diabetes</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- CDSS Warnings -->
+              <div id="cdss-alerts-container">
+                <!-- CDSS rule-based warnings loaded dynamically -->
+              </div>
+
+              <!-- Vitals Entry & Medical History -->
+              <div class="grid-2">
+                
+                <!-- Live Vitals Form -->
+                <div class="glass-card">
+                  <h3>Vitals Monitor Input</h3>
+                  <form id="vitals-form" style="margin-top:1rem">
+                    <div class="grid-2">
+                      <div class="form-group">
+                        <label for="v-systolic">Systolic BP (mmHg)</label>
+                        <input type="number" id="v-systolic" class="form-control" value="120">
+                      </div>
+                      <div class="form-group">
+                        <label for="v-diastolic">Diastolic BP (mmHg)</label>
+                        <input type="number" id="v-diastolic" class="form-control" value="80">
+                      </div>
+                    </div>
+                    
+                    <div class="grid-2">
+                      <div class="form-group">
+                        <label for="v-sugar">Blood Sugar (mg/dL)</label>
+                        <input type="number" id="v-sugar" class="form-control" value="100">
+                      </div>
+                      <div class="form-group">
+                        <label for="v-temp">Body Temp (°F)</label>
+                        <input type="number" step="0.1" id="v-temp" class="form-control" value="98.6">
+                      </div>
+                    </div>
+
+                    <div class="grid-2">
+                      <div class="form-group">
+                        <label for="v-weight">Body Weight (kg)</label>
+                        <input type="number" id="v-weight" class="form-control" value="70">
+                      </div>
+                      <div class="form-group">
+                        <label for="v-pulse">Pulse Rate (bpm)</label>
+                        <input type="number" id="v-pulse" class="form-control" value="72">
+                      </div>
+                    </div>
+                  </form>
+
+                  <!-- Real-time dashboard output of input vitals -->
+                  <div class="vitals-grid" style="margin-top:1rem">
+                    <div class="vital-card" id="card-sys">
+                      <div class="vital-title" data-translate="vitals_bp">BP</div>
+                      <div class="vital-value" id="val-sys">120/80</div>
+                      <div class="vital-unit">mmHg</div>
+                      <div class="vital-alert-txt">Normal</div>
+                    </div>
+                    <div class="vital-card" id="card-sugar">
+                      <div class="vital-title" data-translate="vitals_sugar">Sugar</div>
+                      <div class="vital-value" id="val-sugar">100</div>
+                      <div class="vital-unit">mg/dL</div>
+                      <div class="vital-alert-txt">Normal</div>
+                    </div>
+                    <div class="vital-card" id="card-temp">
+                      <div class="vital-title" data-translate="vitals_temp">Temp</div>
+                      <div class="vital-value" id="val-temp">98.6</div>
+                      <div class="vital-unit">°F</div>
+                      <div class="vital-alert-txt">Normal</div>
+                    </div>
+                    <div class="vital-card" id="card-weight">
+                      <div class="vital-title" data-translate="vitals_weight">Weight</div>
+                      <div class="vital-value" id="val-weight">70</div>
+                      <div class="vital-unit">kg</div>
+                      <div class="vital-alert-txt">Normal</div>
+                    </div>
+                    <div class="vital-card" id="card-pulse">
+                      <div class="vital-title" data-translate="vitals_pulse">Pulse</div>
+                      <div class="vital-value" id="val-pulse">72</div>
+                      <div class="vital-unit">bpm</div>
+                      <div class="vital-alert-txt">Normal</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Family Linking Risks & Vitals Compare -->
+                <div class="glass-card">
+                  <h3 data-translate="household">Linked Family Members</h3>
+                  <p style="font-size:0.75rem; color:var(--text-secondary); margin-bottom:0.5rem">Household ID: <strong id="doc-household-id">HH-XXXX-XX</strong></p>
+                  
+                  <div class="family-container" id="doc-family-members">
+                    <!-- Family listing dynamically loaded -->
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- Dictation, Clinical Notes & Diagnosis -->
+              <div class="glass-card">
+                <h3 data-translate="dictate_notes">Dictate Clinical Notes (Tamil Speech-to-Text)</h3>
+                
+                <div class="dictation-control" style="margin-top:1rem">
+                  <button id="doc-mic-btn" class="mic-btn">🎙</button>
+                  <div class="wave-animation">
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                  </div>
+                  <div style="font-size:0.8rem; color:var(--text-secondary)">Click mic button and speak in Tamil, or click mock dictation presets below:</div>
+                </div>
+                
+                <!-- Quick Tamil dictation shortcuts -->
+                <div id="tamil-dictation-presets" style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.75rem">
+                  <!-- Tamil preset dictations loaded dynamically -->
+                </div>
+
+                <div class="grid-2" style="margin-top:1rem">
+                  <div class="form-group">
+                    <label>Voice Speech Output (Tamil Text)</label>
+                    <textarea id="dictated-text-output" class="form-control" rows="3" readonly placeholder="Tamil transcription will display here..."></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label>Clinical Notes (Structured Medical Record)</label>
+                    <textarea id="clinical-notes-input" class="form-control" rows="3" placeholder="Doctor's notes / diagnosis details..."></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Digital Prescription & Stock substitution check -->
+              <div class="glass-card prescription-builder">
+                <h3 data-translate="prescription">Digital Prescription Builder</h3>
+                <p style="color:var(--text-secondary); font-size:0.8rem; margin-bottom:1rem">Check live medicine stock and find bioequivalent generic alternatives.</p>
+                
+                <div class="grid-3" style="align-items:flex-end">
+                  <div class="form-group">
+                    <label for="rx-med-name">Medicine Select</label>
+                    <select id="rx-med-name" class="form-control">
+                      <!-- Populated dynamically -->
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="rx-dosage">Dosage Schedule</label>
+                    <select id="rx-dosage" class="form-control">
+                      <option value="1-0-1 (After Food)">1-0-1 (Morning & Night, after meals)</option>
+                      <option value="1-0-0 (After Breakfast)">1-0-0 (Morning only)</option>
+                      <option value="0-0-1 (Night)">0-0-1 (Night only)</option>
+                      <option value="1-1-1 (After Food)">1-1-1 (Morning, Noon & Night)</option>
+                      <option value="1-0-1 (Before Food)">1-0-1 (Before meals)</option>
+                      <option value="PRN (As Needed)">PRN (For pain / SOS)</option>
+                    </select>
+                  </div>
+                  <div class="form-group" style="display:flex; gap:0.5rem">
+                    <div style="flex:1">
+                      <label for="rx-duration">Duration</label>
+                      <select id="rx-duration" class="form-control">
+                        <option value="5 Days">5 Days</option>
+                        <option value="10 Days">10 Days</option>
+                        <option value="30 Days">30 Days</option>
+                        <option value="60 Days">60 Days</option>
+                        <option value="90 Days">90 Days</option>
+                      </select>
+                    </div>
+                    <button id="btn-add-rx" class="btn btn-primary">Add</button>
+                  </div>
+                </div>
+
+                <!-- Substitution advice block -->
+                <div id="rx-substitution-alert" class="substitution-tip" style="display:none">
+                  <!-- Suggested options dynamically displayed -->
+                </div>
+
+                <!-- Rx Items List Table -->
+                <table class="rx-table">
+                  <thead>
+                    <tr>
+                      <th data-translate="med_name">Medicine Name</th>
+                      <th data-translate="dosage">Dosage</th>
+                      <th data-translate="duration">Duration</th>
+                      <th data-translate="stock_status">Availability</th>
+                      <th data-translate="actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rx-items-body">
+                    <!-- Prescription entries -->
+                  </tbody>
+                </table>
+
+                <button id="btn-save-consultation" class="btn btn-secondary" style="width:100%; margin-top:2rem">Sign & Save Consultation Visit Record</button>
+              </div>
+
+              <!-- History Timeline -->
+              <div class="glass-card">
+                <h3 data-translate="prev_visits">Previous Consultation Visits</h3>
+                <div style="margin-top:1rem" id="doc-past-visits">
+                  <!-- Visit logs timeline dynamically generated -->
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Right Sidebar: Called Queue list -->
+          <div class="glass-card" style="height:fit-content">
+            <h3>Consultation Queue</h3>
+            <p style="color:var(--text-secondary);font-size:0.75rem;margin-bottom:1rem">Click "Call Patient" to start checkup.</p>
+            <div class="queue-board" id="doc-queue-list">
+              <!-- Loaded dynamically -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- VIEW 4: EMERGENCY MEDICAL LOOKUP -->
+      <section id="emergency-section" class="view-section">
+        <div class="grid-2">
+          
+          <div class="glass-card">
+            <h2 data-translate="emergency_title">🚨 Emergency Biometric Scan</h2>
+            <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem" data-translate="emergency_desc">No authentication required. Access critical life-saving metrics instantly offline.</p>
+            
+            <div style="margin:2.5rem 0">
+              <div class="fingerprint-scanner-box" id="emergency-scanner-box">
+                <div class="scan-bar"></div>
+                <div class="fingerprint-icon-container">
+                  <svg class="fingerprint-svg" viewBox="0 0 24 24">
+                    <path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12C20,13.62 19.5,15.14 18.68,16.4C18.43,15.86 18.06,15.38 17.57,15C16.63,14.28 15.38,14 14,14C12.62,14 11.37,14.28 10.43,15C9.94,15.38 9.57,15.86 9.32,16.4C8.5,15.14 8,13.62 8,12A4,4 0 0,1 12,8A4,4 0 0,1 16,12H18A6,6 0 0,0 12,6A6,6 0 0,0 6,12C6,14.65 7.72,16.9 10.12,17.65C10.04,17.44 10,17.22 10,17C10,16.42 10.28,15.9 10.74,15.54C11.53,14.93 12.72,14.68 14,14.68C15.28,14.68 16.47,14.93 17.26,15.54C17.72,15.9 18,16.42 18,17C18,17.22 17.96,17.44 17.88,17.65C16.46,19.12 14.5,20 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4Z" />
+                  </svg>
+                </div>
+                <div class="scan-status-text" style="font-weight:600;font-size:0.9rem">Place patient thumb on scanner</div>
+              </div>
+            </div>
+
+            <h4>Select Mock Biometric Key to Scan:</h4>
+            <div class="demo-user-selector" id="emergency-demo-users" style="margin-top:1rem">
+              <!-- Loaded dynamically -->
+            </div>
+          </div>
+
+          <!-- Life Saving Information Card -->
+          <div class="glass-card emergency-card" id="emergency-patient-profile" style="display:none">
+            <div style="background:var(--danger); color:white; padding:0.5rem 1rem; border-radius:var(--radius-sm) var(--radius-sm) 0 0; font-weight:800; font-size:0.9rem; text-transform:uppercase; margin:-1.5rem -1.5rem 1.5rem -1.5rem; text-align:center">
+              ⚠️ CRITICAL HEALTH RECORD ACCESSED ⚠️
+            </div>
+            
+            <h2 id="em-name" style="margin-bottom:0.25rem">Muthuvel Karunanidhi</h2>
+            <span style="font-size:0.85rem;color:var(--text-secondary);display:block;margin-bottom:1.5rem" id="em-age-gender">68 / Male</span>
+            
+            <div class="emergency-display">
+              
+              <div class="emergency-stat critical">
+                <div class="emergency-stat-label">Blood Group</div>
+                <div class="emergency-stat-val" id="em-blood">O+</div>
+              </div>
+
+              <div class="emergency-stat critical">
+                <div class="emergency-stat-label">Known Allergies</div>
+                <div class="emergency-stat-val" style="font-size:0.9rem; font-family:var(--font-body)" id="em-allergies">Penicillin, Sulfa drugs</div>
+              </div>
+
+              <div class="emergency-stat">
+                <div class="emergency-stat-label">Chronic Conditions</div>
+                <div class="emergency-stat-val" style="font-size:0.9rem; font-family:var(--font-body)" id="em-chronic">Hypertension, Type-2 Diabetes</div>
+              </div>
+
+              <div class="emergency-stat">
+                <div class="emergency-stat-label">Emergency Contact</div>
+                <div class="emergency-stat-val" style="font-size:0.9rem; font-family:var(--font-body)" id="em-contact">Anbarasan (Son) - 9840987654</div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- VIEW 5: ANALYTICS & AUDIT LOGS -->
+      <section id="admin-section" class="view-section">
+        <div class="glass-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem">
+            <div>
+              <h2>Tamil Nadu Public Health Analytics Dashboard</h2>
+              <p style="color:var(--text-secondary);font-size:0.85rem">Real-time surveillance monitoring and outbreak tracking dashboard.</p>
+            </div>
+            <div class="form-group" style="margin-bottom:0; width:200px">
+              <label for="analytics-district-select">Filter by District</label>
+              <select id="analytics-district-select" class="form-control">
+                <option value="Chennai">Chennai</option>
+                <option value="Madurai">Madurai</option>
+                <option value="Coimbatore">Coimbatore</option>
+                <option value="Salem">Salem</option>
+                <option value="Trichy">Trichy</option>
+                <option value="Tirunelveli">Tirunelveli</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="analytics-grid">
+            <!-- Charts display -->
+            <div>
+              <div class="glass-card" style="background:rgba(255,255,255,0.01)">
+                <h3>OP Load Trend & Disease Distribution</h3>
+                <p style="color:var(--text-secondary);font-size:0.8rem;margin-bottom:1rem">Calculates percentage distribution of primary consult cases in district hospitals.</p>
+                <div class="chart-wrapper" id="disease-bar-charts">
+                  <!-- Populated dynamically via CSS graph bars -->
+                </div>
+              </div>
+            </div>
+            
+            <!-- Daily Stat Panel -->
+            <div>
+              <div class="glass-card" style="background:linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(10, 15, 29, 0.4))">
+                <span style="font-size:0.75rem; color:var(--text-secondary); display:block; text-transform:uppercase; font-weight:700">District OP Load Today</span>
+                <h1 style="font-size:3rem; color:var(--primary); margin:0.5rem 0" id="stat-op-load">14,200</h1>
+                <p style="font-size:0.8rem; color:var(--text-secondary)">Total registered out-patient footfalls today across government hospitals in the district.</p>
+              </div>
+
+              <div class="glass-card" style="background:rgba(255, 255, 255, 0.01)">
+                <h3>Seasonal Outbreak Alerts</h3>
+                <div style="margin-top:0.75rem" id="outbreak-alerts-list">
+                  <!-- Alerts loaded dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security & Audit logs compliance section -->
+        <div class="glass-card">
+          <h2>Biometric Security Audits & Compliance</h2>
+          <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem">AES-256 local data tokens & compliance logs matching DPDP Act (India).</p>
+          <div class="audit-list" id="audit-logs-list">
+            <!-- Dynamic audit records -->
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: PATIENT APP PORTAL -->
+      <section id="patient-app-section" class="view-section">
+        <div style="display:flex; justify-content:center">
+          
+          <!-- Mock Mobile Phone Container -->
+          <div style="width: 380px; background: #000; border: 8px solid #222; border-radius: 40px; padding: 1rem 0.75rem; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); min-height: 700px; display: flex; flex-direction: column;">
+            
+            <!-- Mobile Speaker / Notch -->
+            <div style="width: 100px; height: 16px; background: #222; border-radius: 10px; margin: 0 auto 1rem auto"></div>
+            
+            <div id="patient-app-message" style="color:var(--text-secondary); text-align:center; padding:4rem 2rem; flex:1; display:flex; align-items:center; justify-content:center; border: 1px dashed var(--border-color); border-radius:24px; background:#070b13">
+              Scan patient fingerprint in the doctor portal or consult dashboard to inspect the patient's mobile app layout.
+            </div>
+
+            <!-- Patient View App Shell -->
+            <div id="patient-app-data" style="display:none; flex:1; display:flex; flex-direction:column; background:#070b13; border-radius:24px; padding:1.25rem; overflow-y:auto">
+              
+              <!-- App Logo -->
+              <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:1.5rem">
+                <div style="width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg, var(--primary), var(--secondary)); display:flex; align-items:center; justify-content:center; color:white; font-size:0.75rem; font-weight:800">TN</div>
+                <div style="font-family:var(--font-display); font-size:0.9rem; font-weight:700">TN-eCare Patient Hub</div>
+              </div>
+
+              <!-- Welcome header -->
+              <div style="margin-bottom:1.5rem">
+                <span style="font-size:0.8rem; color:var(--text-secondary)">வணக்கம் / Hello,</span>
+                <h3 style="font-size:1.15rem" id="pat-app-name">Muthuvel Karunanidhi</h3>
+                <span style="font-size:0.7rem; color:var(--text-muted)">Patient ID: <span id="pat-app-id">PT-2026-0001</span></span>
+              </div>
+
+              <!-- Quick QR Token card -->
+              <div style="background:linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.05)); border:1px solid rgba(16, 185, 129, 0.2); border-radius:16px; padding:1rem; text-align:center; margin-bottom:1.5rem">
+                <span style="font-size:0.75rem; color:#a7f3d0; text-transform:uppercase; font-weight:600; display:block">Active Consultation Token</span>
+                <div style="font-size:1.8rem; font-weight:800; color:var(--secondary); margin:0.25rem 0">OP-101-E</div>
+                <div style="width:100px; height:100px; background:white; margin:0.5rem auto; padding:5px; border-radius:8px; display:flex; align-items:center; justify-content:center">
+                  <!-- Simulated QR -->
+                  <div style="width:90px; height:90px; background: repeating-conic-gradient(from 0deg, #000 0deg 90deg, #fff 90deg 180deg) 0 0/15px 15px;"></div>
+                </div>
+                <span style="font-size:0.65rem; color:var(--text-secondary)">Scan at consultation desk to check-in</span>
+              </div>
+
+              <!-- Patient alerts and drug reminders -->
+              <div style="flex:1">
+                <h4 style="margin-bottom:0.75rem; font-size:0.85rem">Medicine Reminders & Schedule</h4>
+                <div class="reminder-list" id="patient-reminders-list">
+                  <!-- Pill reminders -->
+                </div>
+              </div>
+
+              <!-- Tamil Language Toggle Tip -->
+              <div style="font-size:0.7rem; color:var(--text-muted); text-align:center; border-top:1px solid var(--border-color); padding-top:0.75rem; margin-top:1rem">
+                தமிழ்நாட்டில் எங்கு வேண்டுமானாலும் தங்களின் மருத்துவ விவரங்களை பெற்றுக்கொள்ளலாம்.
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Background Offline Sync Overlay indicator -->
+    <div id="sync-overlay">
+      <div class="sync-spinner"></div>
+      <div style="font-size:0.8rem">
+        <span data-translate="sync_alert">Syncing offline updates: </span> <strong id="sync-count">0</strong>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Loaded scripts -->
+  <script src="mockData.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
